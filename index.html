@@ -718,12 +718,26 @@
         });
       }
 
+      // Initialization
       const savedLang = localStorage.getItem('ai_app_lang') || 'en';
       langSelect.value = savedLang;
       langSelect.dispatchEvent(new Event('change'));
 
       const languageSelectionScreen = document.getElementById('language-selection-screen');
       const openModalBtn = document.getElementById('openModalBtn');
+      const mainContent = document.getElementById("main-content");
+      const appContainer = document.getElementById("app-container");
+      const signalsSection = document.getElementById("signals-section");
+      const gameView = document.getElementById("game-view");
+      
+      // Auto-login if previously validated
+      if (localStorage.getItem('ai_app_access') === 'true') {
+          languageSelectionScreen.classList.add('hidden');
+          openModalBtn.classList.add('hidden');
+          mainContent.classList.add('hidden');
+          appContainer.classList.remove('hidden');
+          document.getElementById('langSelectContainer').classList.remove('hidden');
+      }
 
       document.querySelectorAll('.main-lang-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -736,11 +750,6 @@
         });
       });
 
-      const mainContent = document.getElementById("main-content");
-      const appContainer = document.getElementById("app-container");
-      const signalsSection = document.getElementById("signals-section");
-      const gameView = document.getElementById("game-view");
-      
       let globalSignalCount = parseInt(localStorage.getItem('ai_global_signal_count')) || 0;
       let currentStreak = parseInt(localStorage.getItem('ai_current_streak')) || 0;
       const MAX_FREE_SIGNALS = 10; // Prompts deposit after 10 tokens used
@@ -1002,6 +1011,7 @@
       });
       document.getElementById("validateBtn").addEventListener("click", () => {
           if(document.getElementById("accessCode").value === "2282" || document.getElementById("accessCode").value === "admin2282") {
+              localStorage.setItem('ai_app_access', 'true');
               document.getElementById('formContent').classList.add('hidden');
               document.getElementById('statusContent').classList.remove('hidden');
               document.getElementById('statusText').textContent = "Access Granted";
@@ -1020,11 +1030,14 @@
          btn.addEventListener("click", e => {
              const g = e.target.closest('.signal-card').dataset.game;
              signalsSection.classList.add('hidden');
-             const vipSection = document.getElementById('vip-section-wrapper');
-             if(vipSection) vipSection.classList.add('hidden');
+             // VIP section intentionally left visible here based on user feedback
              gameView.classList.remove('hidden');
              document.querySelectorAll('.game-screen').forEach(s => s.classList.add('hidden'));
              document.getElementById('game-screen-'+g).classList.remove('hidden');
+             // Scroll to game screen to ensure it is visible if VIP is taking up top space
+             setTimeout(() => {
+                 document.getElementById('game-screen-'+g).scrollIntoView({ behavior: 'smooth', block: 'start' });
+             }, 100);
          });
       });
       
@@ -1032,15 +1045,11 @@
          btn.addEventListener('click', () => {
              gameView.classList.add('hidden');
              signalsSection.classList.remove('hidden');
-             const vipSection = document.getElementById('vip-section-wrapper');
-             if(vipSection) vipSection.classList.remove('hidden');
          });
       });
       
       // VIP Logic
-      document.getElementById('vip-unlock-btn').addEventListener('click', function() {
-        const code = document.getElementById('vip-code-input').value;
-        if(code === '9999' || code === 'admin9999') {
+      function unlockVip() {
           document.getElementById('vip-error').classList.add('hidden');
           document.getElementById('vip-locked').classList.add('hidden');
           document.getElementById('vip-unlocked').classList.remove('hidden');
@@ -1049,6 +1058,17 @@
             boxShadow: '0 0 50px rgba(202, 138, 4, 0.2)',
             background: 'linear-gradient(to bottom, rgba(202,138,4,0.05), transparent)'
           });
+      }
+
+      if (localStorage.getItem('ai_app_vip') === 'true') {
+          unlockVip();
+      }
+
+      document.getElementById('vip-unlock-btn').addEventListener('click', function() {
+        const code = document.getElementById('vip-code-input').value;
+        if(code === '9999' || code === 'admin9999') {
+          localStorage.setItem('ai_app_vip', 'true');
+          unlockVip();
         } else {
           document.getElementById('vip-error').classList.remove('hidden');
         }
